@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="header" class="app-header">
+    <a class="brand" th:href="@{/dashboard}">◆ trading_v</a>
+
+    <div class="d-flex align-items-center gap-2 ms-3">
+        <span class="text-secondary small">계정</span>
+        <select id="accountSelect" class="form-select form-select-sm w-auto" th:if="${!#lists.isEmpty(myAccounts)}">
+            <option th:each="a : ${myAccounts}" th:value="${a.id}"
+                    th:selected="${currentAccount != null and currentAccount.id == a.id}"
+                    th:text="|${a.alias} (${a.environment})|">Binance-Main</option>
+        </select>
+        <a th:if="${#lists.isEmpty(myAccounts)}" th:href="@{/accounts}" class="btn btn-sm btn-outline-warning">
+            거래소 계정 등록
+        </a>
+    </div>
+
+    <div class="ms-auto d-flex align-items-center gap-3">
+        <!-- TODO(Phase 2): 총자산/미실현손익 실시간, 킬스위치(POP-006), 알림 벨 -->
+        <button type="button" class="btn btn-sm btn-outline-danger" disabled title="Phase 2">■ KILL SWITCH</button>
+        <span id="connState" class="conn-dot" title="실시간 연결 상태"></span>
+    </div>
+</header>
+</body>
+</html>

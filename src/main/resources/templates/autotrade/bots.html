@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title>봇</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-3">
+    <div class="at-head">
+        <div>
+            <h1 class="h5 mb-1">봇</h1>
+            <div class="text-secondary small">전략을 실시간 캔들로 실행합니다. 모의(PAPER) 모드로 먼저 확인한 뒤 실거래로 옮기세요.</div>
+        </div>
+        <button class="btn btn-sm btn-primary" id="botNewBtn">+ 새 봇</button>
+    </div>
+
+    <section class="at-card d-none" id="botForm">
+        <div class="at-card-title d-flex">새 봇 <button type="button" class="btn-close btn-close-white ms-auto" id="botFormClose"></button></div>
+        <form id="bfForm" autocomplete="off">
+            <div class="row g-2">
+                <div class="col-md-4"><label class="form-label small">봇 이름 *</label>
+                    <input class="form-control form-control-sm" id="bfName" maxlength="50" required></div>
+                <div class="col-md-4"><label class="form-label small">전략</label>
+                    <select class="form-select form-select-sm" id="bfStrategy" required></select></div>
+                <div class="col-md-2"><label class="form-label small">버전</label>
+                    <select class="form-select form-select-sm" id="bfVersion" required></select></div>
+                <div class="col-md-2"><label class="form-label small">인터벌</label>
+                    <select class="form-select form-select-sm" id="bfInterval"></select></div>
+
+                <div class="col-md-3"><label class="form-label small">코인</label>
+                    <input class="form-control form-control-sm" id="bfSymbol" value="BTCUSDT" list="bfSymbols" required>
+                    <datalist id="bfSymbols"></datalist></div>
+                <div class="col-md-3"><label class="form-label small">모드</label>
+                    <select class="form-select form-select-sm" id="bfMode">
+                        <option value="PAPER">모의 (PAPER) — 가상 자금</option>
+                        <option value="LIVE">실거래 (LIVE) — 테스트넷 계정</option>
+                    </select></div>
+                <div class="col-md-3 d-none" id="bfAccountWrap"><label class="form-label small">거래소 계정</label>
+                    <select class="form-select form-select-sm" id="bfAccount"></select></div>
+                <div class="col-md-3"><label class="form-label small">할당 자본 (USDT)</label>
+                    <input type="number" class="form-control form-control-sm" id="bfCapital" value="1000" min="10"></div>
+
+                <div class="col-md-2"><label class="form-label small">레버리지</label>
+                    <input type="number" class="form-control form-control-sm" id="bfLeverage" value="1" min="1" max="125"></div>
+                <div class="col-md-2"><label class="form-label small">마진</label>
+                    <select class="form-select form-select-sm" id="bfMargin"><option value="ISOLATED">격리</option><option value="CROSS">교차</option></select></div>
+                <div class="col-md-3"><label class="form-label small">일 손실 한도 (USDT, 선택)</label>
+                    <input type="number" class="form-control form-control-sm" id="bfDailyLoss" min="0" placeholder="도달 시 일시정지"></div>
+                <div class="col-12"><label class="form-label small">파라미터</label>
+                    <div class="d-flex flex-wrap gap-2" id="bfParams"></div></div>
+                <div class="col-12 small text-warning d-none" id="bfLiveWarn">
+                    ⚠ 실거래 모드는 거래소에 실제 주문을 냅니다. 현재는 테스트넷 계정에서만 허용됩니다.
+                </div>
+            </div>
+            <div class="mt-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary">봇 만들기</button>
+                <span class="small text-secondary align-self-center" id="bfFromBt"></span>
+            </div>
+        </form>
+    </section>
+
+    <div class="pane">
+        <table class="table table-sm table-dark table-hover mb-0 at-table" id="botTable">
+            <thead><tr>
+                <th>봇</th><th>전략</th><th>코인</th><th>모드</th><th>상태</th><th class="text-end">잔고</th>
+                <th class="text-end">누적 손익</th><th class="text-end">오늘</th><th class="text-end">거래 (승률)</th><th>포지션</th><th></th>
+            </tr></thead>
+            <tbody><tr><td colspan="11" class="text-secondary">불러오는 중…</td></tr></tbody>
+        </table>
+    </div>
+</main>
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/bots.js}"></script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# 로컬 개발 프로필 (docker-compose.yml 의 PostgreSQL/Redis 사용)
+spring:
+  thymeleaf:
+    cache: false
+  jpa:
+    show-sql: false
+
+tv:
+  security:
+    # 개발 전용 키 — 운영/공유 환경에서 절대 사용 금지
+    master-key: ${TV_MASTER_KEY:ZGV2LW9ubHktbWFzdGVyLWtleS0zMmJ5dGVzLSEhISE=}
+  exchange:
+    # local 프로필에서는 MAINNET 계정 등록을 차단한다 (ExchangeAccountService 참조)
+    allow-mainnet: false
+
+logging:
+  level:
+    com.trading.view: DEBUG

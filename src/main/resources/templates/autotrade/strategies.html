@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title>전략</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-3">
+    <div class="at-head">
+        <div>
+            <h1 class="h5 mb-1">전략</h1>
+            <div class="text-secondary small">조건을 조합해 매매 규칙을 만들고, 백테스트로 검증한 뒤 봇으로 실행합니다.</div>
+        </div>
+        <a class="btn btn-sm btn-primary" th:href="@{/strategies/new}">+ 새 전략</a>
+    </div>
+    <div class="at-flow small text-secondary mb-3">
+        <span class="at-step active">① 전략 만들기</span> → <span class="at-step">② 백테스트로 검증</span> → <span class="at-step">③ 봇으로 실행 (모의 → 실거래)</span>
+    </div>
+    <div class="pane">
+        <table class="table table-sm table-dark table-hover mb-0 at-table" id="stTable">
+            <thead><tr>
+                <th>전략</th><th>기본 인터벌</th><th>버전</th><th>최근 백테스트</th><th>봇</th><th>수정일</th><th></th>
+            </tr></thead>
+            <tbody><tr><td colspan="7" class="text-secondary">불러오는 중…</td></tr></tbody>
+        </table>
+    </div>
+</main>
+<th:block layout:fragment="scripts">
+<script>
+(function () {
+    const { api, showError, showToast } = window.TV;
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const pct = v => v == null ? '-' : (Number(v) > 0 ? '+' : '') + Number(v).toFixed(2) + '%';
+    const cls = v => Number(v) > 0 ? 'text-long' : Number(v) < 0 ? 'text-short' : '';
+
+    async function load() {
+        try {
+            const list = await api('GET', '/api/v1/strategies');
+            const tb = document.querySelector('#stTable tbody');
+            if (!list.length) {
+                tb.innerHTML = '<tr><td colspan="7" class="text-secondary py-4 text-center">아직 전략이 없습니다. <a href="/strategies/new">새 전략</a>에서 예시 템플릿으로 시작해 보세요.</td></tr>';
+                return;
+            }
+            tb.innerHTML = list.map(s => {
+                const bt = s.lastBacktest;
+                return `<tr data-id="${s.id}">
+                    <td><a href="/strategies/${s.id}"><b>${esc(s.name)}</b></a><div class="text-secondary small">${esc(s.description || '')}</div></td>
+                    <td>${s.defaultInterval}</td>
+                    <td>v${s.latestVersion}</td>
+                    <td>${bt ? `<a href="/backtests/${bt.id}"><span class="${cls(bt.returnPct)}">${pct(bt.returnPct)}</span> · MDD ${pct(bt.mddPct)}</a><div class="text-secondary small">${esc(bt.symbol)} ${bt.interval}</div>` : '<span class="text-secondary">-</span>'}</td>
+                    <td>${s.botCount}${s.runningBots ? ` <span class="badge text-bg-success">${s.runningBots} 실행 중</span>` : ''}</td>
+                    <td class="small text-secondary">${new Date(s.updatedAt).toLocaleString('ko-KR', { hour12: false })}</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" href="/backtests/new?strategyId=${s.id}">백테스트</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="/strategies/${s.id}">편집</a>
+                        <button class="btn btn-sm btn-outline-danger js-del">삭제</button>
+                    </td></tr>`;
+            }).join('');
+        } catch (e) { showError(e); }
+    }
+
+    document.querySelector('#stTable').addEventListener('click', async e => {
+        if (!e.target.classList.contains('js-del')) return;
+        const id = e.target.closest('tr').dataset.id;
+        if (!confirm('이 전략을 삭제할까요? (백테스트 기록은 남습니다)')) return;
+        try { await api('DELETE', `/api/v1/strategies/${id}`); showToast('삭제했습니다'); load(); } catch (err) { showError(err); }
+    });
+    load();
+})();
+</script>
+</th:block>
+</body>
+</html>

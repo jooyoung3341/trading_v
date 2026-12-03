@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title>시장 데이터</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-0">
+    <!-- 시장 데이터: 미결제약정 · 롱숏비율(탑 계정/탑 포지션/전체 계정) · 테이커 · 펀딩 · 베이시스 -->
+    <div class="md-page" id="mdRoot" th:attr="data-symbol=${symbol}">
+
+        <div class="md-toolbar">
+            <div class="symbol-picker">
+                <button type="button" class="symbol-btn" id="symbolBtn" title="코인 선택">
+                    <strong id="symbolName" th:text="${symbol}">BTCUSDT</strong>
+                    <span class="text-secondary small">Perp</span>
+                    <span class="caret">▾</span>
+                </button>
+                <div class="symbol-panel" id="symbolPanel" hidden>
+                    <input type="search" id="symbolSearch" class="form-control form-control-sm"
+                           placeholder="코인 검색 (예: BTC, ETH, SOL)" autocomplete="off">
+                    <div class="symbol-row symbol-head">
+                        <span class="c-sym" data-sort="symbol">코인</span>
+                        <span class="c-num" data-sort="lastPrice">현재가</span>
+                        <span class="c-num" data-sort="changePercent">24h</span>
+                        <span class="c-num" data-sort="quoteVolume">거래대금</span>
+                    </div>
+                    <div class="symbol-list" id="symbolList"><div class="symbol-empty">불러오는 중…</div></div>
+                </div>
+            </div>
+            <span id="mdPrice" class="fs-6">-</span>
+            <span id="mdChange" class="small"></span>
+            <span class="text-secondary small ms-2" id="mdUpdated"></span>
+            <span class="text-secondary small ms-auto">차트 단위</span>
+            <div class="btn-group btn-group-sm" role="group" id="mdPeriod">
+                <button type="button" class="btn btn-outline-secondary" data-period="5m">5분</button>
+                <button type="button" class="btn btn-outline-secondary" data-period="15m">15분</button>
+                <button type="button" class="btn btn-outline-secondary active" data-period="1h">1시간</button>
+                <button type="button" class="btn btn-outline-secondary" data-period="4h">4시간</button>
+                <button type="button" class="btn btn-outline-secondary" data-period="1d">1일</button>
+            </div>
+        </div>
+
+        <!-- 요약 (상단 가로 한 줄) -->
+        <section class="md-summary" id="mdSummary"><div class="text-secondary small p-2">불러오는 중…</div></section>
+
+        <!-- 항목별 차트 카드 (시간축·마우스 위치 연동) -->
+        <section class="md-charts-pane">
+                <div class="md-charts">
+                    <div class="md-cc" data-chart="price">
+                        <div class="md-cc-head"><b>가격</b><span class="md-cc-vals"></span></div>
+                        <div class="md-cc-body"></div>
+                    </div>
+                    <div class="md-cc" data-chart="oi">
+                        <div class="md-cc-head"><b>미결제약정 (OI)</b><span class="md-cc-vals"></span>
+                            <span class="md-cc-hint" title="아직 청산되지 않은 선물 계약 총액">ⓘ</span></div>
+                        <div class="md-cc-body"></div>
+                    </div>
+                    <div class="md-cc" data-chart="ls">
+                        <div class="md-cc-head"><b>롱숏 비율</b><span class="md-cc-vals"></span>
+                            <span class="md-cc-hint" title="1.0 보다 크면 롱이 많음. 탑 = 상위 20% 트레이더">ⓘ</span></div>
+                        <div class="md-cc-body"></div>
+                    </div>
+                    <div class="md-cc" data-chart="taker">
+                        <div class="md-cc-head"><b>테이커 매수 / 매도</b><span class="md-cc-vals"></span>
+                            <span class="md-cc-hint" title="시장가로 사들인 양(위) / 팔아치운 양(아래)">ⓘ</span></div>
+                        <div class="md-cc-body"></div>
+                    </div>
+                    <div class="md-cc md-cc-wide" data-chart="funding">
+                        <div class="md-cc-head"><b>펀딩비</b><span class="md-cc-vals"></span>
+                            <span class="md-cc-hint" title="양수: 롱이 숏에게 지불 / 음수: 숏이 롱에게 지불">ⓘ</span></div>
+                        <div class="md-cc-body"></div>
+                    </div>
+                </div>
+        </section>
+
+        <!-- 코인 비교표 -->
+        <section class="pane md-table-pane">
+                <div class="pane-head"><strong>코인 비교</strong>
+                    <span class="text-secondary small ms-2">거래대금 상위 30 · 컬럼 클릭 정렬 · 행 클릭 시 해당 코인 보기</span></div>
+                <div class="md-table-scroll">
+                    <table class="table table-sm table-dark table-hover mb-0 num-table md-table" id="mdTable">
+                        <thead><tr>
+                            <th data-sort="symbol">코인</th>
+                            <th data-sort="lastPrice">가격</th>
+                            <th data-sort="priceChange24hPct">24h</th>
+                            <th data-sort="quoteVolume24h">거래대금</th>
+                            <th data-sort="oiValue">미결제약정</th>
+                            <th data-sort="oiChange24hPct">OI 24h</th>
+                            <th data-sort="fundingRatePct">펀딩비</th>
+                            <th data-sort="topAccountRatio" title="상위 20% 트레이더, 계정 수 기준">탑 계정 L/S</th>
+                            <th data-sort="topPositionRatio" title="상위 20% 트레이더, 포지션 규모 기준">탑 포지션 L/S</th>
+                            <th data-sort="globalAccountRatio" title="전체 계정 기준">전체 L/S</th>
+                            <th data-sort="takerRatio" title="테이커 매수량 / 매도량 (최근 5분)">테이커</th>
+                        </tr></thead>
+                        <tbody><tr><td colspan="11" class="text-secondary">불러오는 중…</td></tr></tbody>
+                    </table>
+                </div>
+        </section>
+    </div>
+</main>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" crossorigin="anonymous"></script>
+    <script th:src="@{/js/symbol-list.js}"></script>
+    <script th:src="@{/js/market-data.js}"></script>
+</th:block>
+</body>
+</html>

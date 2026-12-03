@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="sidebar" class="app-sidebar">
+    <ul class="nav flex-column">
+        <li><a class="nav-link" th:href="@{/dashboard}"
+               th:classappend="${requestUri == '/' or #strings.startsWith(requestUri, '/dashboard')} ? 'active'">대시보드</a></li>
+        <li class="nav-group">트레이딩</li>
+        <li><a class="nav-link" th:href="@{/trade}"
+               th:classappend="${#strings.startsWith(requestUri, '/trade')} ? 'active'">트레이딩 터미널</a></li>
+        <li><a class="nav-link" th:href="@{/today-coins}"
+               th:classappend="${#strings.startsWith(requestUri, '/today-coins')} ? 'active'">오늘의 코인</a></li>
+        <li><a class="nav-link" th:href="@{/market-data}"
+               th:classappend="${#strings.startsWith(requestUri, '/market-data')} ? 'active'">시장 데이터</a></li>
+        <li class="nav-group">거래 이력</li>
+        <li><a class="nav-link disabled" href="#">주문 이력</a></li>
+        <li><a class="nav-link disabled" href="#">체결 이력</a></li>
+        <li class="nav-group">자동매매</li>
+        <li><a class="nav-link" th:href="@{/strategies}"
+               th:classappend="${#strings.startsWith(requestUri, '/strategies')} ? 'active'">전략</a></li>
+        <li><a class="nav-link" th:href="@{/backtests}"
+               th:classappend="${#strings.startsWith(requestUri, '/backtests')} ? 'active'">백테스트</a></li>
+        <li><a class="nav-link" th:href="@{/bots}"
+               th:classappend="${#strings.startsWith(requestUri, '/bots')} ? 'active'">봇</a></li>
+        <li class="nav-group">관리</li>
+        <li><a class="nav-link disabled" href="#">리스크 관리</a></li>
+        <li><a class="nav-link disabled" href="#">알림</a></li>
+        <li><a class="nav-link" th:href="@{/accounts}"
+               th:classappend="${#strings.startsWith(requestUri, '/accounts')} ? 'active'">거래소 계정</a></li>
+    </ul>
+</nav>
+</body>
+</html>

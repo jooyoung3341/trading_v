@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title>새 백테스트</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-3">
+    <div class="at-head">
+        <div>
+            <a th:href="@{/backtests}" class="small text-secondary">← 백테스트 목록</a>
+            <h1 class="h5 mb-0 mt-1">새 백테스트</h1>
+        </div>
+    </div>
+    <form id="btForm" class="bt-form" autocomplete="off">
+        <section class="at-card">
+            <div class="at-card-title">전략</div>
+            <div class="row g-2">
+                <div class="col-md-6"><label class="form-label small">전략</label>
+                    <select class="form-select form-select-sm" id="btStrategy" required></select></div>
+                <div class="col-md-3"><label class="form-label small">버전</label>
+                    <select class="form-select form-select-sm" id="btVersion" required></select></div>
+                <div class="col-md-3 d-flex align-items-end"><a class="btn btn-sm btn-outline-secondary w-100" id="btEditLink" href="#">전략 편집</a></div>
+            </div>
+        </section>
+
+        <section class="at-card">
+            <div class="at-card-title">시장 · 기간</div>
+            <div class="row g-2">
+                <div class="col-md-3"><label class="form-label small">코인</label>
+                    <input class="form-control form-control-sm" id="btSymbol" value="BTCUSDT" list="btSymbols" required>
+                    <datalist id="btSymbols"></datalist></div>
+                <div class="col-md-3"><label class="form-label small">인터벌</label>
+                    <select class="form-select form-select-sm" id="btInterval"></select></div>
+                <div class="col-md-3"><label class="form-label small">시작일</label>
+                    <input type="date" class="form-control form-control-sm" id="btFrom" required></div>
+                <div class="col-md-3"><label class="form-label small">종료일</label>
+                    <input type="date" class="form-control form-control-sm" id="btTo" required></div>
+                <div class="col-12 small text-secondary" id="btBarsHint"></div>
+            </div>
+        </section>
+
+        <section class="at-card">
+            <div class="at-card-title">자본 · 비용</div>
+            <div class="row g-2">
+                <div class="col-md-3"><label class="form-label small">초기 자본 (USDT)</label>
+                    <input type="number" class="form-control form-control-sm" id="btCapital" value="10000" min="100" step="100"></div>
+                <div class="col-md-2"><label class="form-label small">레버리지</label>
+                    <input type="number" class="form-control form-control-sm" id="btLeverage" value="1" min="1" max="125"></div>
+                <div class="col-md-2"><label class="form-label small">수수료 (%)</label>
+                    <input type="number" class="form-control form-control-sm" id="btFee" value="0.05" min="0" step="0.01" title="진입·청산 각각 시장가(테이커) 수수료"></div>
+                <div class="col-md-2"><label class="form-label small">슬리피지 (bp)</label>
+                    <input type="number" class="form-control form-control-sm" id="btSlip" value="2" min="0" step="1" title="1bp = 0.01%"></div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" id="btFunding" checked> 펀딩비 반영</label></div>
+            </div>
+        </section>
+
+        <section class="at-card">
+            <div class="at-card-title">파라미터
+                <span class="text-secondary small">최적화를 체크하면 범위 안의 모든 조합을 돌려 비교합니다 (최대 200조합)</span></div>
+            <table class="table table-sm table-dark mb-1">
+                <thead><tr><th>이름</th><th>값</th><th>최적화</th><th>부터</th><th>까지</th><th>간격</th></tr></thead>
+                <tbody id="btParams"></tbody>
+            </table>
+            <div class="small" id="btCombos"></div>
+        </section>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary" id="btRun">백테스트 실행</button>
+            <span class="small text-secondary align-self-center">긴 기간은 데이터 수집에 수십 초 걸릴 수 있습니다.</span>
+        </div>
+    </form>
+</main>
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/backtest-new.js}"></script>
+</th:block>
+</body>
+</html>

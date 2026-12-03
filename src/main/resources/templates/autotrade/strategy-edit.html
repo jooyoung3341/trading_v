@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title>전략 편집</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-3">
+    <div id="seRoot" th:attr="data-id=${strategyId}">
+        <div class="at-head">
+            <div>
+                <a th:href="@{/strategies}" class="small text-secondary">← 전략 목록</a>
+                <h1 class="h5 mb-0 mt-1" id="seTitle">새 전략</h1>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="seJsonBtn">JSON 보기</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="seBacktestBtn" disabled>백테스트</button>
+                <button type="button" class="btn btn-sm btn-primary" id="seSaveBtn">저장</button>
+            </div>
+        </div>
+
+        <div class="se-grid">
+            <!-- 왼쪽: 편집 -->
+            <div class="se-form">
+                <section class="at-card" id="seTemplates">
+                    <div class="at-card-title">예시 템플릿으로 시작 <span class="text-secondary small">(불러온 뒤 자유롭게 수정)</span></div>
+                    <div class="se-templates"></div>
+                </section>
+
+                <section class="at-card">
+                    <div class="at-card-title">기본 정보</div>
+                    <div class="row g-2">
+                        <div class="col-md-6"><label class="form-label small">전략 이름 *</label>
+                            <input class="form-control form-control-sm" id="seName" maxlength="50"></div>
+                        <div class="col-md-3"><label class="form-label small">기본 인터벌</label>
+                            <select class="form-select form-select-sm" id="seInterval"></select></div>
+                        <div class="col-md-3"><label class="form-label small">버전</label>
+                            <select class="form-select form-select-sm" id="seVersion" disabled><option>새 전략</option></select></div>
+                        <div class="col-12"><label class="form-label small">설명</label>
+                            <input class="form-control form-control-sm" id="seDesc" maxlength="1000"></div>
+                    </div>
+                </section>
+
+                <section class="at-card">
+                    <div class="at-card-title">파라미터
+                        <span class="text-secondary small">조건에서 <code>$이름</code> 으로 사용 · 백테스트에서 최적화 가능</span></div>
+                    <table class="table table-sm table-dark mb-1 se-params">
+                        <thead><tr><th>이름</th><th>기본값</th><th>최소</th><th>최대</th><th></th></tr></thead>
+                        <tbody id="seParams"></tbody>
+                    </table>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="seAddParam">+ 파라미터</button>
+                </section>
+
+                <section class="at-card">
+                    <div class="at-card-title"><span class="text-long">롱 진입</span> 조건</div>
+                    <div id="seEntryLong"></div>
+                </section>
+                <section class="at-card">
+                    <div class="at-card-title"><span class="text-short">숏 진입</span> 조건 <span class="text-secondary small">(비워두면 롱만 거래)</span></div>
+                    <div id="seEntryShort"></div>
+                </section>
+
+                <section class="at-card">
+                    <div class="at-card-title">청산 방식</div>
+                    <div class="d-flex gap-3 flex-wrap mb-2" id="seExitMode">
+                        <label class="form-check-label"><input class="form-check-input me-1" type="radio" name="exitMode" value="OPPOSITE_SIGNAL"> 반대 신호가 나오면 청산 (전환)</label>
+                        <label class="form-check-label"><input class="form-check-input me-1" type="radio" name="exitMode" value="CONDITION"> 청산 조건 직접 지정</label>
+                        <label class="form-check-label"><input class="form-check-input me-1" type="radio" name="exitMode" value="NONE"> 손절/익절로만 청산</label>
+                    </div>
+                    <div id="seExitConds" class="d-none">
+                        <div class="small mb-1"><span class="text-long">롱</span> 포지션 청산 조건</div>
+                        <div id="seExitLong" class="mb-2"></div>
+                        <div class="small mb-1"><span class="text-short">숏</span> 포지션 청산 조건</div>
+                        <div id="seExitShort"></div>
+                    </div>
+                </section>
+
+                <section class="at-card">
+                    <div class="at-card-title">손절 · 익절 · 포지션 크기</div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small">손절</label>
+                            <div class="input-group input-group-sm">
+                                <select class="form-select" id="seSlType">
+                                    <option value="NONE">없음</option><option value="PERCENT">진입가 대비 %</option><option value="ATR">ATR 배수</option>
+                                </select>
+                                <input class="form-control" id="seSlVal" placeholder="값">
+                            </div>
+                            <div class="form-text" id="seSlHint"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">익절</label>
+                            <div class="input-group input-group-sm">
+                                <select class="form-select" id="seTpType">
+                                    <option value="NONE">없음</option><option value="PERCENT">진입가 대비 %</option><option value="R_MULTIPLE">손익비 (R 배수)</option>
+                                </select>
+                                <input class="form-control" id="seTpVal" placeholder="값">
+                            </div>
+                            <div class="form-text" id="seTpHint"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">포지션 크기</label>
+                            <div class="input-group input-group-sm">
+                                <select class="form-select" id="seSizeType">
+                                    <option value="EQUITY_PERCENT">자본의 % (× 레버리지)</option><option value="RISK_PERCENT">손절 시 손실 = 자본의 %</option>
+                                </select>
+                                <input class="form-control" id="seSizeVal" placeholder="%">
+                            </div>
+                            <div class="form-text" id="seSizeHint"></div>
+                        </div>
+                    </div>
+                </section>
+                <pre class="at-card se-json d-none" id="seJson"></pre>
+            </div>
+
+            <!-- 오른쪽: 신호 미리보기 -->
+            <div class="se-side">
+                <section class="at-card se-preview">
+                    <div class="at-card-title d-flex align-items-center gap-2">
+                        신호 미리보기 <span class="text-secondary small">(최근 500봉)</span>
+                    </div>
+                    <div class="d-flex gap-2 mb-2">
+                        <input class="form-control form-control-sm" id="pvSymbol" value="BTCUSDT" style="max-width:130px">
+                        <select class="form-select form-select-sm" id="pvInterval" style="max-width:90px"></select>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="pvBtn">확인</button>
+                    </div>
+                    <div class="small mb-1" id="pvSummary">조건을 만든 뒤 [확인] 을 누르면 신호가 난 위치를 차트에 표시합니다.</div>
+                    <div id="pvChart" class="se-chart"></div>
+                    <div class="small text-secondary mt-1">▲ 롱 진입 신호 · ▼ 숏 진입 신호 (보유 중 여부와 무관한 원 신호)</div>
+                </section>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" crossorigin="anonymous"></script>
+    <script th:src="@{/js/strategy-editor.js}"></script>
+</th:block>
+</body>
+</html>

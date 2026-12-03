@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title>대시보드</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-0">
+    <!-- SCR-DASH-001 : 3분할 골격 (Phase 2 에서 카드/차트 채움) -->
+    <div class="split3">
+        <section class="pane pane-tl">
+            <div class="pane-head"><strong>자산 요약 · 자산 추이</strong></div>
+            <div class="pane-body p-3 text-secondary small">
+                총 자산 / 가용 잔고 / 미실현 손익 / 금일 실현손익 카드 + 30일 자산 곡선 (Phase 2)
+            </div>
+        </section>
+        <section class="pane pane-tr">
+            <div class="pane-head"><strong>리스크 · 관심 종목</strong></div>
+            <div class="pane-body p-3 text-secondary small">
+                일 손실 한도 사용률, 마진 비율, 킬스위치 상태, 즐겨찾기 시세 (Phase 2)
+            </div>
+        </section>
+        <section class="pane pane-bottom">
+            <div class="pane-head"><strong>보유 포지션 · 봇 상태</strong></div>
+            <div class="pane-body p-3">
+                <a class="btn btn-sm btn-outline-primary" th:href="@{/trade}">트레이딩 터미널로 이동</a>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/accounts}"
+                   th:if="${currentAccount == null}">거래소 계정 등록</a>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

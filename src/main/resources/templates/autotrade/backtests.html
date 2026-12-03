@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title>백테스트</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-3">
+    <div class="at-head">
+        <div>
+            <h1 class="h5 mb-1">백테스트</h1>
+            <div class="text-secondary small">전략을 과거 데이터로 시뮬레이션합니다 (수수료·슬리피지·펀딩비·강제청산 반영).</div>
+        </div>
+        <a class="btn btn-sm btn-primary" th:href="@{/backtests/new}">+ 새 백테스트</a>
+    </div>
+    <div class="pane">
+        <table class="table table-sm table-dark table-hover mb-0 at-table" id="btTable">
+            <thead><tr>
+                <th>#</th><th>전략</th><th>코인</th><th>기간</th><th>레버리지</th><th>상태</th>
+                <th class="text-end">수익률</th><th class="text-end">MDD</th><th class="text-end">샤프</th><th class="text-end">거래</th><th></th>
+            </tr></thead>
+            <tbody><tr><td colspan="11" class="text-secondary">불러오는 중…</td></tr></tbody>
+        </table>
+    </div>
+</main>
+<th:block layout:fragment="scripts">
+<script>
+(function () {
+    const { api, showError } = window.TV;
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const pct = v => v == null ? '-' : (Number(v) > 0 ? '+' : '') + Number(v).toFixed(2) + '%';
+    const cls = v => Number(v) > 0 ? 'text-long' : Number(v) < 0 ? 'text-short' : '';
+    const day = t => new Date(t).toISOString().slice(0, 10);
+    const STATUS = { QUEUED: ['대기', 'secondary'], RUNNING: ['실행 중', 'primary'], COMPLETED: ['완료', 'success'], FAILED: ['실패', 'danger'], CANCELED: ['취소', 'secondary'] };
+
+    async function load() {
+        try {
+            const list = await api('GET', '/api/v1/backtests');
+            const tb = document.querySelector('#btTable tbody');
+            if (!list.length) { tb.innerHTML = '<tr><td colspan="11" class="text-secondary py-4 text-center">아직 백테스트가 없습니다.</td></tr>'; return; }
+            tb.innerHTML = list.map(b => {
+                const [label, color] = STATUS[b.status] || [b.status, 'secondary'];
+                return `<tr data-id="${b.id}" class="at-click">
+                    <td class="text-secondary">${b.id}</td>
+                    <td>${esc(b.strategyName)} <span class="text-secondary">v${b.version}</span>${b.optimized ? ' <span class="badge text-bg-info">최적화</span>' : ''}</td>
+                    <td>${esc(b.symbol)} <span class="text-secondary">${b.interval}</span></td>
+                    <td class="small">${day(b.from)} ~ ${day(b.to)}</td>
+                    <td>${b.leverage}x</td>
+                    <td><span class="badge text-bg-${color}">${label}${b.status === 'RUNNING' ? ' ' + b.progress + '%' : ''}</span></td>
+                    <td class="text-end ${cls(b.totalReturnPct)}">${pct(b.totalReturnPct)}</td>
+                    <td class="text-end text-short">${pct(b.maxDrawdownPct)}</td>
+                    <td class="text-end">${b.sharpe != null ? Number(b.sharpe).toFixed(2) : '-'}</td>
+                    <td class="text-end">${b.tradeCount ?? '-'}</td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="/backtests/${b.id}">결과</a></td></tr>`;
+            }).join('');
+            if (list.some(b => b.status === 'RUNNING' || b.status === 'QUEUED')) setTimeout(load, 2000);
+        } catch (e) { showError(e); }
+    }
+    document.querySelector('#btTable').addEventListener('click', e => {
+        const tr = e.target.closest('tr[data-id]');
+        if (tr && !e.target.closest('a')) location.href = `/backtests/${tr.dataset.id}`;
+    });
+    load();
+})();
+</script>
+</th:block>
+</body>
+</html>

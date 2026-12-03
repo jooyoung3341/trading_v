@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title th:text="${symbol}">BTCUSDT</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-0">
+
+    <div class="alert alert-warning m-2" th:if="${spec == null}">
+        심볼 정보가 없습니다. 서버 기동 시 심볼 동기화가 완료되었는지 확인하세요 (거래소 연결 필요).
+    </div>
+    <!-- SCR-TRD-001 : 차트 좌우 2분할. 창마다 코인·인터벌·지표·그림이 따로 -->
+    <div class="chart-grid" id="terminal"
+         th:attr="data-symbol=${symbol},data-price-precision=${spec != null ? spec.pricePrecision : 2}">
+        <section class="pane chart-cell" data-pane="0"></section>
+        <section class="pane chart-cell" data-pane="1"></section>
+    </div>
+
+    <!-- 차트 창 하나의 구성 (JS 가 창마다 복제) -->
+    <template id="chartPaneTpl">
+        <div class="pane-head">
+            <div class="symbol-picker me-2">
+                <button type="button" class="symbol-btn js-symbol-btn" title="코인 선택">
+                    <strong class="js-symbol-name">-</strong>
+                    <span class="text-secondary small">Perp</span>
+                    <span class="caret">▾</span>
+                </button>
+                <div class="symbol-panel js-symbol-panel" hidden>
+                    <input type="search" class="form-control form-control-sm js-symbol-search"
+                           placeholder="코인 검색 (예: BTC, ETH, SOL)" autocomplete="off">
+                    <div class="symbol-row symbol-head">
+                        <span class="c-sym" data-sort="symbol">코인</span>
+                        <span class="c-num" data-sort="lastPrice">현재가</span>
+                        <span class="c-num" data-sort="changePercent">24h</span>
+                        <span class="c-num" data-sort="quoteVolume">거래대금</span>
+                    </div>
+                    <div class="symbol-list js-symbol-list"><div class="symbol-empty">불러오는 중…</div></div>
+                </div>
+            </div>
+            <span class="fs-6 me-2 js-last-price">-</span>
+            <span class="small me-2 js-day-change"></span>
+            <span class="text-secondary small me-2 candle-count js-candle-count"></span>
+            <div class="ind-wrap ms-auto me-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary ind-btn js-ind-btn" title="지표 추가/설정">ƒx 지표</button>
+            </div>
+            <div class="btn-group btn-group-sm js-interval-group" role="group">
+                <button type="button" class="btn btn-outline-secondary" th:each="iv : ${intervals}"
+                        th:attr="data-interval=${iv}" th:text="${iv}">15m</button>
+            </div>
+        </div>
+        <div class="pane-body d-flex">
+            <div class="draw-toolbar js-draw-toolbar" aria-label="그리기 도구"></div>
+            <div class="chart-box flex-fill js-chart"></div>
+        </div>
+    </template>
+</main>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js" crossorigin="anonymous"></script>
+    <script th:src="@{/js/indicators.js}"></script>
+    <script th:src="@{/js/chart-drawings.js}"></script>
+    <script th:src="@{/js/symbol-list.js}"></script>
+    <script th:src="@{/js/trade-terminal.js}"></script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# 로컬 개발용 인프라: docker compose up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: trading_v
+      POSTGRES_USER: trading
+      POSTGRES_PASSWORD: trading
+      TZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+volumes:
+  pgdata:

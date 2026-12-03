@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title>백테스트 결과</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-3">
+    <div id="brRoot" th:attr="data-id=${backtestId}">
+        <div class="at-head">
+            <div>
+                <a th:href="@{/backtests}" class="small text-secondary">← 백테스트 목록</a>
+                <h1 class="h5 mb-0 mt-1" id="brTitle">백테스트</h1>
+                <div class="small text-secondary" id="brSub"></div>
+            </div>
+            <div class="d-flex gap-2 align-items-start">
+                <a class="btn btn-sm btn-outline-secondary" id="brRerun" href="#">설정 복사해 다시 실행</a>
+                <a class="btn btn-sm btn-primary d-none" id="brBot" href="#">이 설정으로 봇 만들기</a>
+                <button class="btn btn-sm btn-outline-warning d-none" id="brCancel">취소</button>
+                <button class="btn btn-sm btn-outline-danger" id="brDelete">삭제</button>
+            </div>
+        </div>
+
+        <div id="brProgress" class="at-card d-none">
+            <div class="small mb-1" id="brProgressText">대기 중…</div>
+            <div class="progress" style="height:8px"><div class="progress-bar" id="brProgressBar" style="width:0%"></div></div>
+        </div>
+        <div id="brError" class="alert alert-danger d-none"></div>
+
+        <div id="brBody" class="d-none">
+            <div class="br-metrics" id="brMetrics"></div>
+
+            <div class="br-charts">
+                <section class="at-card br-chart-card">
+                    <div class="at-card-title">자산 곡선 <span class="small"><span style="color:#5b8cff">━ 전략</span> · <span class="text-secondary">┅ 단순 보유</span> · <span class="text-short">▒ 낙폭</span></span></div>
+                    <div id="brEquity" class="br-chart"></div>
+                </section>
+                <section class="at-card br-chart-card">
+                    <div class="at-card-title">가격 · 매매 위치 <span class="small text-secondary">▲ 롱 진입 · ▼ 숏 진입 · ● 청산 (색: 이익 녹색 / 손실 빨강)</span></div>
+                    <div id="brPrice" class="br-chart"></div>
+                </section>
+            </div>
+
+            <div class="br-two">
+                <section class="at-card">
+                    <div class="at-card-title">월별 수익률</div>
+                    <div class="table-responsive"><table class="table table-sm table-dark mb-0 br-monthly" id="brMonthly"></table></div>
+                </section>
+                <section class="at-card">
+                    <div class="at-card-title">실행 조건</div>
+                    <div id="brConfig" class="small"></div>
+                </section>
+            </div>
+
+            <section class="at-card d-none" id="brOptCard">
+                <div class="at-card-title">파라미터 최적화 결과 <span class="small text-secondary">수익률 순 · 과최적화(과거에만 맞는 값)에 주의하세요</span></div>
+                <div class="br-scroll"><table class="table table-sm table-dark table-hover mb-0 at-table" id="brOpt"></table></div>
+            </section>
+
+            <section class="at-card">
+                <div class="at-card-title">거래 내역 <span class="small text-secondary" id="brTradeCount"></span></div>
+                <div class="br-scroll"><table class="table table-sm table-dark table-hover mb-0 at-table" id="brTrades"></table></div>
+            </section>
+        </div>
+    </div>
+</main>
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" crossorigin="anonymous"></script>
+    <script th:src="@{/js/backtest-result.js}"></script>
+</th:block>
+</body>
+</html>

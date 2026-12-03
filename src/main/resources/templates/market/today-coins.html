@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title>오늘의 코인</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-0">
+    <!-- 오늘의 코인: 원화 시가총액 1조원 이상 USDT 무기한 선물, 24h 거래대금 상위 30 (BTC·ETH 고정) -->
+    <div class="tc-page" id="tcRoot">
+
+        <div class="tc-head">
+            <h1 class="h5 mb-0">오늘의 코인</h1>
+            <span class="small text-secondary" id="tcUpdated"></span>
+        </div>
+
+        <!-- 요약 -->
+        <section class="tc-summary" id="tcSummary">
+            <div class="tc-sum"><div class="tc-sum-label">대상 코인</div><div class="tc-sum-value" id="tcCount">-</div><div class="tc-sum-sub">시가총액 1조원 이상 선물</div></div>
+            <div class="tc-sum"><div class="tc-sum-label">상승 / 하락</div><div class="tc-sum-value" id="tcUpDown">-</div><div class="tc-updown"><span id="tcUpBar"></span><span id="tcDownBar"></span></div></div>
+            <div class="tc-sum"><div class="tc-sum-label">평균 등락률 (24h)</div><div class="tc-sum-value" id="tcAvg">-</div><div class="tc-sum-sub">대상 코인 등락률의 시가총액 가중 평균</div></div>
+            <div class="tc-sum"><div class="tc-sum-label">24h 거래대금 합계</div><div class="tc-sum-value" id="tcVol">-</div><div class="tc-sum-sub" id="tcVolUsd"></div></div>
+            <div class="tc-sum"><div class="tc-sum-label">기준 환율</div><div class="tc-sum-value" id="tcFx">-</div><div class="tc-sum-sub" id="tcMcapTime"></div></div>
+        </section>
+
+        <!-- 도미넌스 -->
+        <section class="tc-card">
+            <div class="tc-card-head">
+                <div><div class="tc-card-title">시장 도미넌스</div>
+                    <div class="small text-secondary">전체 암호화폐 시가총액 대비 점유율 · 변화는 24시간 전 대비 추정치</div></div>
+                <span class="small text-secondary ms-auto" id="tcDomTime"></span>
+            </div>
+            <div class="tc-dom" id="tcDom"></div>
+            <div class="tc-dombar" id="tcDomBar"></div>
+            <div class="tc-domlegend">
+                <span><i style="background:#f7931a"></i>BTC</span><span><i style="background:#7b88ff"></i>ETH</span>
+                <span><i style="background:#26c6b0"></i>알트 (스테이블 제외)</span><span><i style="background:#5d6470"></i>스테이블 (USDT·USDC)</span>
+            </div>
+        </section>
+
+        <!-- 목록 -->
+        <section class="tc-card">
+            <div class="tc-card-head">
+                <div><div class="tc-card-title">오늘의 코인 TOP 30</div>
+                    <div class="small text-secondary">시가총액 1조원 이상 · 24시간 거래대금 상위 30개 · BTC·ETH 고정</div></div>
+                <div class="btn-group btn-group-sm ms-auto" id="tcTabs">
+                    <button type="button" class="btn btn-outline-secondary active" data-sort="volumeKrw">거래대금</button>
+                    <button type="button" class="btn btn-outline-secondary" data-sort="hot">종합 HOT</button>
+                    <button type="button" class="btn btn-outline-secondary" data-sort="changePct" data-dir="desc">상승률</button>
+                    <button type="button" class="btn btn-outline-secondary" data-sort="changePct" data-dir="asc">하락률</button>
+                    <button type="button" class="btn btn-outline-secondary" data-sort="rangePct">변동폭</button>
+                </div>
+            </div>
+            <div class="tc-table-wrap">
+                <table class="table table-sm table-dark mb-0 tc-table" id="tcTable">
+                    <thead><tr>
+                        <th class="tc-rank">#</th>
+                        <th data-col="base">코인</th>
+                        <th>24h 추이</th>
+                        <th class="text-end">현재가</th>
+                        <th class="text-end" data-col="changePct">24h 등락</th>
+                        <th class="text-end" data-col="rangePct" title="24시간 (고가-저가)/저가">변동폭</th>
+                        <th class="text-end" data-col="volumeKrw">거래대금</th>
+                        <th class="text-end" data-col="mcapKrw">시가총액</th>
+                        <th class="text-end" data-col="turnoverPct" title="24h 거래대금 / 시가총액">회전율</th>
+                        <th class="text-end" data-col="fundingPct" title="현재 펀딩비">펀딩</th>
+                        <th class="text-end" data-col="oi24hPct" title="미결제약정 24시간 변화">OI 24h</th>
+                        <th data-col="hot" title="거래대금·등락폭·회전율·변동폭 백분위 평균 (0~100)">HOT 점수</th>
+                        <th>특징</th>
+                    </tr></thead>
+                    <tbody><tr><td colspan="13" class="text-secondary py-4 text-center">불러오는 중…</td></tr></tbody>
+                </table>
+            </div>
+            <div class="small text-secondary mt-2">
+                시가총액: CoinGecko (원화, 30분 주기) · 시세·거래대금·펀딩·미결제약정: Binance USDT 무기한 선물 ·
+                거래대금은 USDT 거래대금 × 기준 환율 · 코인을 누르면 트레이딩 터미널로 이동
+            </div>
+        </section>
+    </div>
+</main>
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/today-coins.js}"></script>
+</th:block>
+</body>
+</html>

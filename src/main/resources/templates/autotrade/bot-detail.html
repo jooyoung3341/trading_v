@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/default}">
+<head><title>봇 상세</title></head>
+<body>
+<main layout:fragment="content" class="app-content p-3">
+    <div id="bdRoot" th:attr="data-id=${botId}">
+        <div class="at-head">
+            <div>
+                <a th:href="@{/bots}" class="small text-secondary">← 봇 목록</a>
+                <h1 class="h5 mb-0 mt-1"><span id="bdName">봇</span> <span id="bdStatus"></span> <span id="bdMode"></span></h1>
+                <div class="small text-secondary" id="bdSub"></div>
+            </div>
+            <div class="d-flex gap-2" id="bdActions"></div>
+        </div>
+
+        <div class="br-metrics" id="bdMetrics"></div>
+
+        <div class="bd-grid">
+            <section class="at-card">
+                <div class="at-card-title">차트 <span class="small text-secondary">▲▼ 진입 · ● 청산 · 점선 = 보유 포지션 진입가/손절/익절</span></div>
+                <div id="bdChart" class="bd-chart"></div>
+            </section>
+            <section class="at-card">
+                <div class="at-card-title">현재 포지션</div>
+                <div id="bdPosition" class="small"></div>
+                <div class="at-card-title mt-3">설정</div>
+                <div id="bdConfig" class="small"></div>
+            </section>
+        </div>
+
+        <section class="at-card">
+            <ul class="nav nav-tabs nav-tabs-sm mb-2">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#bdTabTrades" type="button">거래 <span id="bdTradeCnt" class="badge text-bg-secondary"></span></button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#bdTabSignals" type="button">신호</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#bdTabLogs" type="button">로그</button></li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active br-scroll" id="bdTabTrades"><table class="table table-sm table-dark mb-0 at-table" id="bdTrades"></table></div>
+                <div class="tab-pane fade br-scroll" id="bdTabSignals"><table class="table table-sm table-dark mb-0 at-table" id="bdSignals"></table></div>
+                <div class="tab-pane fade br-scroll" id="bdTabLogs"><div id="bdLogs" class="bd-logs"></div></div>
+            </div>
+        </section>
+    </div>
+</main>
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" crossorigin="anonymous"></script>
+    <script th:src="@{/js/bot-detail.js}"></script>
+</th:block>
+</body>
+</html>

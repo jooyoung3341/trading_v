@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: trading_v
+  profiles:
+    default: local
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/trading_v}
+    username: ${DB_USER:trading}
+    password: ${DB_PASSWORD:trading}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.batch_size: 500
+        jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  thymeleaf:
+    cache: true
+
+server:
+  port: 8080
+  # 로그인이 없으므로 이 PC 에서만 접속 가능하게 바인딩 (외부 접속이 필요하면 SERVER_ADDRESS=0.0.0.0)
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  shutdown: graceful
+  servlet:
+    session:
+      timeout: 8h
+
+tv:
+  security:
+    # Base64 인코딩된 32바이트 AES 키. 운영에서는 반드시 환경변수 TV_MASTER_KEY 로 주입
+    master-key: ${TV_MASTER_KEY:}
+  exchange:
+    binance:
+      rest-base-url: https://fapi.binance.com
+      testnet-rest-base-url: https://testnet.binancefuture.com
+      ws-base-url: wss://fstream.binance.com
+      testnet-ws-base-url: wss://stream.binancefuture.com
+      # kline 등 시장 스트림 경로 (구 /stream 은 연결만 되고 데이터가 오지 않음 — 2026-11 확인)
+      market-stream-path: /market/stream
+      recv-window: 5000
+      connect-timeout-ms: 3000
+      read-timeout-ms: 5000
+  market:
+    default-exchange: BINANCE_FUTURES
+    sync-symbols-on-startup: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.trading.view: INFO
