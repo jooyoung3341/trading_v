@@ -130,6 +130,14 @@
         return ms;
     }
 
+    function trueRange(bars) {
+        return bars.map((b, i) => i === 0 ? +b.h - +b.l
+            : Math.max(+b.h - +b.l, Math.abs(+b.h - +bars[i - 1].c), Math.abs(+b.l - +bars[i - 1].c)));
+    }
+
+    /** 상태(1 롱 / -1 숏 / 0 중립) → 색. 상태 배열은 compute 결과의 _state */
+    const stateColor = (st, p) => st === 1 ? p.upColor : st === -1 ? p.downColor : p.flatColor;
+
     function hlBand(bars, type, n, tfMin) {
         const len = bars.length, hi = N(len), lo = N(len);
         if (len < 2) return { hi, lo };
@@ -270,6 +278,83 @@
             }
         },
         {
+            // 백테스트 N13 (균형형): 흰 띠 중심선 ± k×ATR 을 종가가 벗어나면 방향 전환, 안쪽이면 이전 방향 유지
+            id: 'atrcloud', name: 'ATR 적응형 구름 (균형형)', overlay: true,
+            params: [
+                int('n', '중심선 기간 (고가/저가 EMA)', 200, 2, 1000), int('atr', 'ATR 기간', 50, 2, 500),
+                num('mult', 'ATR 배수', 1.5, 0.1, 10, 0.1),
+                color('upColor', '상승 색', '#26a69a'), color('downColor', '하락 색', '#ef5350'), color('flatColor', '대기 색', '#787b86')
+            ],
+            plots: [
+                { key: 'upper', label: '상단', color: '#787b86', width: 1, noColor: true },
+                { key: 'mid', label: '중심', color: '#787b86', width: 2, noColor: true },
+                { key: 'lower', label: '하단', color: '#787b86', width: 1, noColor: true }
+            ],
+            title: p => `ATR 적응형 구름 ${p.n} · ATR${p.atr}×${p.mult}`,
+            compute: (bars, p) => {
+                const band = hlBand(bars, 'EMA', p.n, 0);
+                const atr = rma(trueRange(bars), p.atr);
+                const mid = band.hi.map((h, i) => h == null || band.lo[i] == null ? null : (h + band.lo[i]) / 2);
+                const upper = mid.map((m, i) => m == null || atr[i] == null ? null : m + p.mult * atr[i]);
+                const lower = mid.map((m, i) => m == null || atr[i] == null ? null : m - p.mult * atr[i]);
+                const _state = N(bars.length);
+                let s = 0;
+                for (let i = 0; i < bars.length; i++) {
+                    const c = +bars[i].c;
+                    if (upper[i] != null) s = c > upper[i] ? 1 : c < lower[i] ? -1 : s;
+                    _state[i] = s;
+                }
+                return { upper, mid, lower, _state };
+            },
+            pointColor: (key, vals, i, p, all) => stateColor(all._state[i], p)
+        },
+        {
+            // 백테스트 N16 (안정형): 구름 추세(초록 중심 vs 노랑 중심) 방향으로만 돈치안 돌파 진입,
+            // 진입 후 최고(최저) 종가에서 k×ATR 추적 손절 또는 구름 추세가 바뀌면 청산
+            id: 'donchcloud', name: '돈치안 + 구름 + ATR 손절 (안정형)', overlay: true,
+            params: [
+                int('don', '돈치안 기간', 20, 2, 500), int('atr', 'ATR 기간', 14, 2, 500), num('mult', '손절 ATR 배수', 3, 0.1, 10, 0.1),
+                int('trend', '추세 기간 (초록 ×5 / 노랑 ×15)', 100, 2, 1000),
+                color('upColor', '롱 색', '#26a69a'), color('downColor', '숏 색', '#ef5350'), color('flatColor', '채널 색', '#5d6b85')
+            ],
+            plots: [
+                { key: 'dhi', label: '채널 상단', color: '#5d6b85', width: 1, noColor: true },
+                { key: 'dlo', label: '채널 하단', color: '#5d6b85', width: 1, noColor: true },
+                { key: 'stop', label: '손절선', color: '#26a69a', width: 2, noColor: true, gaps: true, dots: true } // 점으로 표시 (선은 빈 구간도 이어버림)
+            ],
+            title: p => `돈치안 ${p.don} + 구름 + ATR${p.atr}×${p.mult} 손절`,
+            compute: (bars, p) => {
+                const len = bars.length, c = bars.map(b => +b.c), h = bars.map(b => +b.h), l = bars.map(b => +b.l);
+                const chartMin = chartStepMs(bars) / 60000;
+                const mids = mult => {
+                    const b = hlBand(bars, 'EMA', p.trend, isFinite(chartMin) ? chartMin * mult : 0);
+                    return b.hi.map((x, i) => x == null || b.lo[i] == null ? null : (x + b.lo[i]) / 2);
+                };
+                const g = mids(5), y = mids(15);
+                const atr = rma(trueRange(bars), p.atr);
+                // 채널 = 직전 n 봉의 최고가/최저가 (현재 봉 제외 → 종가가 넘으면 돌파)
+                const dhi = N(len), dlo = N(len);
+                for (let i = p.don; i < len; i++) {
+                    let mx = -Infinity, mn = Infinity;
+                    for (let j = i - p.don; j < i; j++) { mx = Math.max(mx, h[j]); mn = Math.min(mn, l[j]); }
+                    dhi[i] = mx; dlo[i] = mn;
+                }
+                const stop = N(len), _state = N(len);
+                let s = 0, ext = 0;
+                for (let i = 0; i < len; i++) {
+                    const t = g[i] == null || y[i] == null ? 0 : g[i] > y[i] ? 1 : -1;
+                    const e = dhi[i] == null ? 0 : c[i] > dhi[i] ? 1 : c[i] < dlo[i] ? -1 : 0;
+                    if (e && e === t && e !== s) { s = e; ext = c[i]; }
+                    else if (s === 1) { ext = Math.max(ext, c[i]); if ((atr[i] != null && c[i] < ext - p.mult * atr[i]) || t !== 1) s = 0; }
+                    else if (s === -1) { ext = Math.min(ext, c[i]); if ((atr[i] != null && c[i] > ext + p.mult * atr[i]) || t !== -1) s = 0; }
+                    _state[i] = s;
+                    if (s && atr[i] != null) stop[i] = s === 1 ? ext - p.mult * atr[i] : ext + p.mult * atr[i];
+                }
+                return { dhi, dlo, stop, _state };
+            },
+            pointColor: (key, vals, i, p, all) => key === 'stop' ? stateColor(all._state[i], p) : p.flatColor
+        },
+        {
             id: 'vwap', name: 'VWAP (일간)', overlay: true,
             params: [],
             plots: [{ key: 'vwap', label: 'VWAP', color: '#e040fb', width: 2 }],
@@ -391,6 +476,42 @@
                     })
                 };
             }
+        },
+        {
+            // 백테스트 N9 (상승장 공격형): 최근 n 봉 로그 종가 회귀 기울기의 t 값.
+            // t > 진입 기준 → 롱, t < -진입 기준 → 숏, |t| < 청산 기준 → 중립, 그 사이는 이전 상태 유지
+            id: 'regt', name: '회귀기울기 t값 (상승장 공격형)', overlay: false,
+            params: [
+                int('period', '기간', 50, 5, 500), num('enter', '진입 기준', 3, 0.1, 20, 0.1), num('exit', '청산 기준', 1, 0.1, 20, 0.1),
+                color('upColor', '롱 색', '#26a69a'), color('downColor', '숏 색', '#ef5350'), color('flatColor', '중립 색', '#787b86')
+            ],
+            plots: [{ key: 't', label: 't', type: 'histogram', color: '#787b86', width: 1, noColor: true }],
+            levels: p => [p.enter, p.exit, 0, -p.exit, -p.enter], decimals: 2,
+            title: p => `회귀기울기 t ${p.period} (진입 ±${p.enter} / 청산 ±${p.exit})`,
+            compute: (bars, p) => {
+                const len = bars.length, L = p.period, lc = bars.map(b => Math.log(+b.c));
+                const t = N(len), _state = N(len);
+                const xm = (L - 1) / 2;
+                let sxx = 0;
+                for (let j = 0; j < L; j++) sxx += (j - xm) ** 2;
+                let s = 0;
+                for (let i = L - 1; i < len; i++) {
+                    let ym = 0;
+                    for (let j = 0; j < L; j++) ym += lc[i - L + 1 + j];
+                    ym /= L;
+                    let sxy = 0;
+                    for (let j = 0; j < L; j++) sxy += (j - xm) * (lc[i - L + 1 + j] - ym);
+                    const beta = sxy / sxx;
+                    let se = 0;
+                    for (let j = 0; j < L; j++) { const e = lc[i - L + 1 + j] - ym - beta * (j - xm); se += e * e; }
+                    const v = se > 0 ? beta / Math.sqrt(se / (L - 2) / sxx) : 0;
+                    t[i] = v;
+                    s = v > p.enter ? 1 : v < -p.enter ? -1 : Math.abs(v) < p.exit ? 0 : s;
+                    _state[i] = s;
+                }
+                return { t, _state };
+            },
+            pointColor: (key, vals, i, p, all) => stateColor(all._state[i], p)
         }
     ];
     const DEF = Object.fromEntries(DEFS.map(d => [d.id, d]));
@@ -518,15 +639,14 @@
                 };
                 const s = plot.type === 'histogram'
                     ? chart.addSeries(LWC.HistogramSeries, base, paneIndex)
-                    : chart.addSeries(LWC.LineSeries, { ...base, lineWidth: st.width, crosshairMarkerVisible: false }, paneIndex);
+                    : chart.addSeries(LWC.LineSeries, {
+                        ...base, lineWidth: st.width, crosshairMarkerVisible: false,
+                        ...(plot.dots ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5 } : {})
+                    }, paneIndex);
                 paneIndex = s.getPane().paneIndex(); // 같은 지표의 다른 선은 같은 창에
                 rt.series[plot.key] = s;
             });
-            const first = rt.series[def.plots.find(p => p.type !== 'histogram')?.key ?? def.plots[0].key];
-            (def.levels || []).forEach(lv => rt.priceLines.push(first.createPriceLine({
-                price: lv, color: '#787b86', lineWidth: 1, lineStyle: lv === 50 || lv === 0 ? 3 : 2,
-                axisLabelVisible: false, title: ''
-            })));
+            makeLevels(inst, rt);
             rt.bands = (def.fill || []).map(f => {
                 const band = { upper: [], lower: [], color: 'transparent', hidden: inst.hidden };
                 rt.series[f.lower].attachPrimitive(bandFill(chart, rt.series[f.lower], () => band));
@@ -534,6 +654,19 @@
             });
             runtime.set(inst.uid, rt);
             layoutPanes();
+        }
+
+        /** 기준선 (levels 가 함수면 설정값에 따라 다시 그림) */
+        function makeLevels(inst, rt) {
+            const def = DEF[inst.def];
+            const first = rt.series[def.plots.find(p => p.type !== 'histogram')?.key ?? def.plots[0].key];
+            rt.priceLines.forEach(pl => first.removePriceLine(pl));
+            rt.priceLines = [];
+            const levels = typeof def.levels === 'function' ? def.levels(inst.params) : (def.levels || []);
+            levels.forEach(lv => rt.priceLines.push(first.createPriceLine({
+                price: lv, color: '#787b86', lineWidth: 1, lineStyle: lv === 50 || lv === 0 ? 3 : 2,
+                axisLabelVisible: false, title: ''
+            })));
         }
 
         function destroy(inst) {
@@ -577,7 +710,7 @@
 
         function pointOf(def, inst, plot, vals, bars, i) {
             const pt = { time: Math.floor(bars[i].t / 1000), value: vals[i] };
-            if (def.pointColor && plot.noColor) pt.color = def.pointColor(plot.key, vals, i, inst.params);
+            if (def.pointColor && plot.noColor) pt.color = def.pointColor(plot.key, vals, i, inst.params, runtime.get(inst.uid).values);
             return pt;
         }
 
@@ -587,7 +720,10 @@
             def.plots.forEach(plot => {
                 const vals = rt.values[plot.key];
                 const data = [];
-                for (let i = 0; i < bars.length; i++) if (vals[i] != null && isFinite(vals[i])) data.push(pointOf(def, inst, plot, vals, bars, i));
+                for (let i = 0; i < bars.length; i++) {
+                    if (vals[i] != null && isFinite(vals[i])) data.push(pointOf(def, inst, plot, vals, bars, i));
+                    else if (plot.gaps && data.length) data.push({ time: Math.floor(bars[i].t / 1000) }); // 빈 점 → 선 끊김
+                }
                 rt.series[plot.key].applyOptions({ priceFormat: formatOf(def) });
                 rt.series[plot.key].setData(data);
             });
@@ -615,7 +751,10 @@
                 const rt = computeInst(inst, bars);
                 def.plots.forEach(plot => {
                     const vals = rt.values[plot.key];
-                    if (vals[i] == null || !isFinite(vals[i])) return;
+                    if (vals[i] == null || !isFinite(vals[i])) {
+                        if (plot.gaps) try { rt.series[plot.key].update({ time: Math.floor(bars[i].t / 1000) }); } catch (e) { /* ignore */ }
+                        return;
+                    }
                     try { rt.series[plot.key].update(pointOf(def, inst, plot, vals, bars, i)); } catch (e) { fillInst(inst, bars); }
                 });
             });
@@ -663,6 +802,7 @@
                 const st = inst.styles[plot.key];
                 rt.series[plot.key].applyOptions(plot.type === 'histogram' ? { color: st.color } : { color: st.color, lineWidth: st.width });
             });
+            if (typeof DEF[inst.def].levels === 'function') makeLevels(inst, rt);
             fillInst(inst, getBars());
             save();
             renderLegend();
@@ -711,7 +851,7 @@
                 const row = document.createElement('div');
                 row.className = 'ind-legend' + (inst.hidden ? ' is-hidden' : '');
                 row.dataset.uid = inst.uid;
-                const chip = def.id === 'dirma'
+                const chip = inst.params.upColor && inst.params.downColor
                     ? `linear-gradient(90deg,${inst.params.upColor} 50%,${inst.params.downColor} 50%)`
                     : inst.styles[def.plots.find(p => !p.noColor)?.key ?? def.plots[0].key].color;
                 row.innerHTML = `<span class="ind-legend-chip" style="background:${chip}"></span>`
@@ -741,7 +881,7 @@
                     if (!vals) return '';
                     const v = vals[idx];
                     const c = def.pointColor && plot.noColor
-                        ? def.pointColor(plot.key, vals, idx, inst.params) : inst.styles[plot.key].color;
+                        ? def.pointColor(plot.key, vals, idx, inst.params, rt.values) : inst.styles[plot.key].color;
                     return `<span style="color:${c}">${fmtValue(def, v)}</span>`;
                 }).join(' ');
             });
