@@ -124,11 +124,16 @@
      * 진행 중인 상위 봉은 현재까지의 고가/저가로 매 봉 갱신한다(TradingView 상위 타임프레임 실시간 값과 같은 방식).
      * type: SMA | EMA | RMA
      */
+    function chartStepMs(bars) {
+        let ms = Infinity;
+        for (let i = 1; i < Math.min(bars.length, 50); i++) ms = Math.min(ms, bars[i].t - bars[i - 1].t);
+        return ms;
+    }
+
     function hlBand(bars, type, n, tfMin) {
         const len = bars.length, hi = N(len), lo = N(len);
         if (len < 2) return { hi, lo };
-        let chartMs = Infinity;
-        for (let i = 1; i < Math.min(len, 50); i++) chartMs = Math.min(chartMs, bars[i].t - bars[i - 1].t);
+        const chartMs = chartStepMs(bars);
         const tfMs = tfMin * 60000;
         if (!tfMin || tfMs <= chartMs) {
             // 기준 봉이 차트 봉보다 짧으면 같은 시간 길이로 환산 (예: 1분 270 → 5분 차트에서 54)
@@ -183,10 +188,13 @@
     const num = (key, label, def, min, max, step) => ({ key, label, type: 'num', def, min, max, step });
     const sel = (key, label, def, options) => ({ key, label, type: 'select', def, options });
     const color = (key, label, def) => ({ key, label, type: 'color', def });
-    // 구름대: 기준 봉 '0' = 차트 봉 그대로. 차트 봉보다 짧은 값을 고르면 같은 시간 길이로 환산해 차트 봉으로 계산
-    const CLOUD_TF = [['1', '1분'], ['0', '차트 봉'], ['3', '3분'], ['5', '5분'], ['15', '15분'], ['30', '30분'], ['60', '1시간'], ['240', '4시간'], ['off', '끄기']];
+    // 구름대 기준 봉: 'xN' = 차트 봉의 N배 (1분봉 차트에서 x5 = 5분, 5분봉 차트에서 x5 = 25분) → 분봉마다 다르게 그려짐
+    // 숫자 = 고정 분봉 (어느 차트에서든 같은 가격). 차트 봉보다 짧은 고정 분봉은 같은 시간 길이로 환산. '0' 은 구버전 값(= 차트 봉)
+    const CLOUD_TF = [['x1', '차트 봉'], ['x3', '차트 ×3'], ['x5', '차트 ×5'], ['x15', '차트 ×15'], ['x60', '차트 ×60'],
+        ['1', '고정 1분'], ['3', '고정 3분'], ['5', '고정 5분'], ['15', '고정 15분'], ['30', '고정 30분'],
+        ['60', '고정 1시간'], ['240', '고정 4시간'], ['off', '끄기']];
     const CLOUD_MA = [['EMA', '지수 (EMA)'], ['SMA', '단순 (SMA)'], ['RMA', 'Wilder (RMA)']];
-    const tfLabel = v => ({ '1': '1m', '0': '차트', '3': '3m', '5': '5m', '15': '15m', '30': '30m', '60': '1h', '240': '4h' }[v] || v);
+    const tfLabel = v => /^x\d+$/.test(v) ? (v === 'x1' ? '차트' : '차트' + v.replace('x', '×')) : ({ '1': '1m', '0': '차트', '3': '3m', '5': '5m', '15': '15m', '30': '30m', '60': '1h', '240': '4h' }[v] || v);
 
     const DEFS = [
         {
@@ -232,9 +240,9 @@
             id: 'cloud', name: '구름대 (3겹 고가/저가 밴드)', overlay: true, axisLabels: false,
             params: [
                 sel('type', '평균 종류', 'EMA', CLOUD_MA),
-                sel('tf1', '흰색 · 기준 봉', '1', CLOUD_TF), int('n1', '흰색 · 기간', 270, 2, 1000),
-                sel('tf2', '초록 · 기준 봉', '5', CLOUD_TF), int('n2', '초록 · 기간', 100, 2, 1000),
-                sel('tf3', '노랑 · 기준 봉', '15', CLOUD_TF), int('n3', '노랑 · 기간', 100, 2, 1000)
+                sel('tf1', '흰색 · 기준 봉', 'x1', CLOUD_TF), int('n1', '흰색 · 기간', 200, 2, 1000),
+                sel('tf2', '초록 · 기준 봉', 'x5', CLOUD_TF), int('n2', '초록 · 기간', 100, 2, 1000),
+                sel('tf3', '노랑 · 기준 봉', 'x15', CLOUD_TF), int('n3', '노랑 · 기간', 100, 2, 1000)
             ],
             plots: [
                 { key: 'u1', label: '흰색 상단', color: '#d1d4dc', width: 1 },
@@ -248,9 +256,13 @@
                 .map(k => `${tfLabel(p['tf' + k])}·${p['n' + k]}`).join(' / '),
             compute: (bars, p) => {
                 const out = {};
+                const chartMin = chartStepMs(bars) / 60000;
                 [1, 2, 3].forEach(k => {
                     const tf = p['tf' + k];
-                    const band = tf === 'off' ? { hi: N(bars.length), lo: N(bars.length) } : hlBand(bars, p.type, p['n' + k], Number(tf));
+                    // 차트 배수: x1 = 차트 봉 그대로, xN = (차트 분봉 × N) 봉으로 묶어서 계산
+                    const mult = /^x\d+$/.test(tf) ? Number(tf.slice(1)) : 0;
+                    const tfMin = mult ? (mult === 1 || !isFinite(chartMin) ? 0 : chartMin * mult) : Number(tf);
+                    const band = tf === 'off' ? { hi: N(bars.length), lo: N(bars.length) } : hlBand(bars, p.type, p['n' + k], tfMin);
                     out['u' + k] = band.hi;
                     out['l' + k] = band.lo;
                 });
@@ -390,7 +402,7 @@
     function newInstance(defId) {
         const def = DEF[defId];
         const params = defaultParams(def);
-        if (defId === 'cloud') params.v2 = true; // 새로 추가한 구름대는 이전(migration) 대상 아님
+        if (defId === 'cloud') { params.v2 = true; params.v3 = true; params.v4 = true; } // 새로 추가한 구름대는 이전(migration) 대상 아님
         return { uid: newUid(), def: defId, params, styles: defaultStyles(def), hidden: false };
     }
 
@@ -403,6 +415,18 @@
                     const params = { ...defaultParams(DEF[x.def]), ...x.params };
                     // 구름대 초기 버전: 흰색 기준이 '차트 봉' 이라 차트를 바꾸면 선 순서가 뒤집힘 → 1분 기준으로 이전
                     if (x.def === 'cloud' && !params.v2) { if (params.tf1 === '0') params.tf1 = '1'; params.v2 = true; }
+                    // v3: 이전 기본값(고정 1/5/15분)을 차트 배수(×1/×5/×15)로 → 분봉마다 다르게 표시. 직접 바꾼 설정은 유지
+                    if (x.def === 'cloud' && !params.v3) {
+                        if (params.tf1 === '1' && params.tf2 === '5' && params.tf3 === '15') {
+                            params.tf1 = 'x1'; params.tf2 = 'x5'; params.tf3 = 'x15';
+                        }
+                        params.v3 = true;
+                    }
+                    // v4: 흰색 기본 기간 270 → 200 (BTC/ETH 1·5·15분봉 비교 테스트 결과). 직접 바꾼 값은 유지
+                    if (x.def === 'cloud' && !params.v4) {
+                        if (Number(params.n1) === 270) params.n1 = 200;
+                        params.v4 = true;
+                    }
                     return { ...x, params, styles: { ...defaultStyles(DEF[x.def]), ...x.styles } };
                 });
             }
