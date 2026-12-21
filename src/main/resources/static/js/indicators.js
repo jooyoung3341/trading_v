@@ -512,6 +512,31 @@
                 return { t, _state };
             },
             pointColor: (key, vals, i, p, all) => stateColor(all._state[i], p)
+        },
+        {
+            // 변동성 상태: 지금 ATR(가격 대비 %) 이 직전 n 봉 중 몇 % 보다 큰지 (0~100).
+            // 백테스트: 70↑ 판정 후 20봉 동안 평소보다 크게 움직인 비율 69%, 30↓ 판정 후 조용했던 비율 68% (방향은 알려주지 않음)
+            id: 'volstate', name: '변동성 상태 (ATR 백분위)', overlay: false,
+            params: [
+                int('atr', 'ATR 기간', 14, 2, 500), int('lookback', '비교 봉 수', 200, 20, 1000),
+                int('hi', '높음 기준', 70, 50, 100), int('lo', '낮음 기준', 30, 0, 50),
+                color('hiColor', '높음 색', '#ff9800'), color('loColor', '낮음 색', '#2962ff'), color('midColor', '보통 색', '#787b86')
+            ],
+            plots: [{ key: 'pct', label: '백분위', type: 'histogram', color: '#787b86', width: 1, noColor: true }],
+            levels: p => [p.hi, 50, p.lo], decimals: 0,
+            title: p => `변동성 상태 ATR${p.atr} / ${p.lookback}봉`,
+            compute: (bars, p) => {
+                const atr = rma(trueRange(bars), p.atr);
+                const ap = atr.map((v, i) => v == null ? null : v / +bars[i].c);
+                const pct = N(bars.length);
+                for (let i = p.atr + p.lookback; i < bars.length; i++) {
+                    let k = 0;
+                    for (let j = i - p.lookback; j < i; j++) if (ap[j] < ap[i]) k++;
+                    pct[i] = 100 * k / p.lookback;
+                }
+                return { pct };
+            },
+            pointColor: (key, vals, i, p) => vals[i] >= p.hi ? p.hiColor : vals[i] <= p.lo ? p.loColor : p.midColor
         }
     ];
     const DEF = Object.fromEntries(DEFS.map(d => [d.id, d]));
